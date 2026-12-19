@@ -1,0 +1,17 @@
+# 
+# Timestamp: 2026-12-19T06:54:43+00:00
+# HLID: 20261219-0654-0017-7390-7d6f22c052dc
+# Country: CA
+# Source data: https://public-dns.info/nameservers.csv
+# Updates: https://github.com/threatpatrols/fresh-resolvers
+# 
+66.163.0.161
+66.163.0.173
+76.76.10.155
+99.79.182.170
+149.112.121.10
+149.112.121.20
+149.112.122.10
+149.112.122.20
+199.58.81.218
+208.91.112.52
