@@ -648,7 +648,7 @@ def render_readme(summary: dict[str, Any]) -> str:
     lines: list[str] = [
         "# Fresh Resolvers",
         "",
-        "Daily validated lists of faithful, unfiltered, DNSSEC-validating public DNS resolvers maintained by **Threat Patrols Pty Ltd**.",
+        "Daily validated lists of faithful, unfiltered, DNSSEC-validating public DNS resolvers.",
         "",
         f"- **Last updated:** `{ts}`",
         f"- **Total validated resolvers:** **{totals['ipv4']}** IPv4 across **{totals['countries']}** countries"
@@ -722,7 +722,7 @@ def render_readme(summary: dict[str, Any]) -> str:
             "",
             "### Attribution",
             "",
-            "Originally inspired by [BonJarber/fresh-resolvers](https://github.com/BonJarber/fresh-resolvers) and [vortexau/dnsvalidator](https://github.com/vortexau/dnsvalidator). Maintained by **Threat Patrols Pty Ltd** (`contact@threatpatrols.com`).",
+            "Originally inspired by [BonJarber/fresh-resolvers](https://github.com/BonJarber/fresh-resolvers) and [vortexau/dnsvalidator](https://github.com/vortexau/dnsvalidator).",
             "",
         ]
     )
