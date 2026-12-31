@@ -71,6 +71,19 @@ DEFAULT_CANARY_DOMAINS: tuple[str, ...] = (
     "binance.com",  # crypto / financial regulator blocks
 )
 
+# Domains known to be non-GeoDNS (returning the same IP set globally).
+# Only these domains enforce strict exact-IP matching against the US-east
+# runner's baselines; GeoDNS/CDN canaries still enforce NOERROR, global
+# routable IPv4 (no 0.0.0.0/RFC1918 sinkholes), and cross-domain blockpage
+# collision rejection without falsely penalizing non-US resolvers.
+STRICT_EXACT_CANARY_DOMAINS: frozenset[str] = frozenset(
+    {
+        "bet365.com",
+        "wikileaks.org",
+        "mullvad.net",
+        "rutracker.org",
+    }
+)
 DNSSEC_VALID_DOMAIN = "cloudflare.com"
 DNSSEC_BROKEN_DOMAIN = "dnssec-failed.org"
 
@@ -355,16 +368,18 @@ async def build_canary_baselines(
     domains: tuple[str, ...] = DEFAULT_CANARY_DOMAINS,
     *,
     baseline_servers: tuple[str, ...] = BASELINE_SERVERS,
+    strict_domains: frozenset[str] = STRICT_EXACT_CANARY_DOMAINS,
     timeout: float = 3.0,
     query_fn: Any = _udp_query,
 ) -> list[CanaryBaseline]:
     """Query unfiltered reference resolvers to establish ground-truth canary answers.
 
-    A domain enters strict exact-match mode when all responding baseline servers
-    return the identical global IPv4 set (proving it is non-GeoDNS). If baselines
-    return differing valid global IP sets (e.g. CDN/GeoDNS), it enters global-IP
-    and cross-domain-blockpage-collision validation mode. Domains unreachable on
-    at least 2 baselines are skipped so an upstream outage cannot break the run.
+    A domain enters strict exact-match mode only when it is in strict_domains
+    (known non-GeoDNS) AND all responding baseline servers return the identical
+    global IPv4 set. GeoDNS/CDN domains enter global-IP and cross-domain
+    blockpage-collision mode so faithful non-US resolvers are not rejected for
+    returning their regional CDN IP. Domains unreachable on at least 2 baselines
+    are skipped so an upstream outage cannot break the run.
     """
 
     async def _probe_domain(domain: str) -> CanaryBaseline | None:
@@ -386,7 +401,7 @@ async def build_canary_baselines(
             return None
 
         union_ips = frozenset().union(*observed_sets)
-        strict_exact = len(set(observed_sets)) == 1
+        strict_exact = (domain in strict_domains) and (len(set(observed_sets)) == 1)
         return CanaryBaseline(
             domain=domain,
             expected_ips=union_ips,
@@ -750,7 +765,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-per-country", type=int, default=100)
     parser.add_argument("--min-per-country", type=int, default=3)
     parser.add_argument("--min-total", type=int, default=50)
-    parser.add_argument("--max-latency-ms", type=float, default=500.0)
+    parser.add_argument("--max-latency-ms", type=float, default=1000.0)
     parser.add_argument("--timeout", type=float, default=2.0)
     parser.add_argument("--concurrency", type=int, default=128)
     parser.add_argument("--countries", nargs="+", default=None)

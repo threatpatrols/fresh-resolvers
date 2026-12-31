@@ -76,29 +76,25 @@ def test_build_canary_baselines_distinguishes_exact_vs_geodns() -> None:
     async def fake_baseline_query(ip, qname, *, rdtype=dns.rdatatype.A, dnssec=False, timeout=3.0):
         if qname == "bet365.com":
             return _make_response(qname, ips=["5.226.180.16"]), 10.0
-        if qname == "torproject.org":
-            # Different CDN IPs per baseline -> GeoDNS mode (strict_exact_match=False)
-            cdn_ip = {
-                "1.1.1.1": "95.216.163.36",
-                "8.8.8.8": "116.202.120.165",
-                "9.9.9.10": "204.8.99.144",
-            }[ip]
-            return _make_response(qname, ips=[cdn_ip]), 10.0
+        if qname == "wikipedia.org":
+            # Even if all baselines in one region return the same CDN IP, GeoDNS domains
+            # outside STRICT_EXACT_CANARY_DOMAINS stay in non-exact mode.
+            return _make_response(qname, ips=["208.80.154.224"]), 10.0
         if qname == "dead.example":
             return _make_response(qname, rcode=dns.rcode.SERVFAIL), 10.0
         raise AssertionError(f"unexpected baseline query: {qname}")
 
     baselines = asyncio.run(
         mod.build_canary_baselines(
-            ("bet365.com", "torproject.org", "dead.example"),
+            ("bet365.com", "wikipedia.org", "dead.example"),
             query_fn=fake_baseline_query,
         )
     )
     by_domain = {b.domain: b for b in baselines}
-    assert set(by_domain) == {"bet365.com", "torproject.org"}
+    assert set(by_domain) == {"bet365.com", "wikipedia.org"}
     assert by_domain["bet365.com"].strict_exact_match is True
     assert by_domain["bet365.com"].expected_ips == frozenset({"5.226.180.16"})
-    assert by_domain["torproject.org"].strict_exact_match is False
+    assert by_domain["wikipedia.org"].strict_exact_match is False
 
 
 def test_validate_resolver_rejects_censorship_sinkholes_blockpages_and_hijacks() -> None:
