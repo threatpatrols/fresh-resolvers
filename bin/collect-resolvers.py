@@ -5,7 +5,7 @@ Fetches candidate resolvers from public-dns.info, establishes an unfiltered
 authoritative baseline across trusted resolvers (1.1.1.1, 8.8.8.8, 9.9.9.10)
 against frequently disrupted/filtered canary domains (inspired by
 vortexau/dnsvalidator), validates each candidate asynchronously with dnspython
-(faithful resolution, anti-censorship/blockpage detection, multi-TLD NXDOMAIN
+(unmodified resolution, anti-censorship/blockpage detection, multi-TLD NXDOMAIN
 anti-hijack, live DNSSEC AD + SERVFAIL, and latency), and writes clean
 comment-free per-country, regional, global, IPv6, summary.json, and README.md
 outputs.
@@ -377,7 +377,7 @@ async def build_canary_baselines(
     A domain enters strict exact-match mode only when it is in strict_domains
     (known non-GeoDNS) AND all responding baseline servers return the identical
     global IPv4 set. GeoDNS/CDN domains enter global-IP and cross-domain
-    blockpage-collision mode so faithful non-US resolvers are not rejected for
+    blockpage-collision mode so legitimate non-US resolvers are not rejected for
     returning their regional CDN IP. Domains unreachable on at least 2 baselines
     are skipped so an upstream outage cannot break the run.
     """
@@ -420,7 +420,7 @@ async def validate_resolver(
     max_latency_ms: float = 500.0,
     query_fn: Any = _udp_query,
 ) -> ValidatedResolver | None:
-    """Validate faithfulness, anti-censorship, anti-hijack, DNSSEC, and latency."""
+    """Validate unmodified resolution, anti-censorship, anti-hijack, DNSSEC, and latency."""
     active_canaries = canaries or []
     try:
         # 1. Baseline anchor resolution + latency check
@@ -448,8 +448,8 @@ async def validate_resolver(
             if resp_nx.rcode() != dns.rcode.NXDOMAIN or _extract_a_records(resp_nx):
                 return None
 
-        # 3. Strict anti-interference / faithful-resolution canary checks (concurrent)
-        # Verifies frequently disrupted/filtered domains resolve faithfully without
+        # 3. Strict anti-interference / unmodified-resolution canary checks (concurrent)
+        # Verifies frequently disrupted/filtered domains resolve cleanly without
         # NXDOMAIN/REFUSED blocking, 0.0.0.0/RFC1918 sinkholes, or ISP blockpages.
         canary_answers: list[tuple[CanaryBaseline, set[str]]] = []
         if active_canaries:
@@ -648,7 +648,7 @@ def render_readme(summary: dict[str, Any]) -> str:
     lines: list[str] = [
         "# Fresh Resolvers",
         "",
-        "Daily validated lists of faithful, unfiltered, DNSSEC-validating public DNS resolvers.",
+        "Daily validated lists of unmodified, unfiltered, DNSSEC-validating public DNS resolvers.",
         "",
         f"- **Last updated:** `{ts}`",
         f"- **Total validated resolvers:** **{totals['ipv4']}** IPv4 across **{totals['countries']}** countries"
@@ -711,7 +711,7 @@ def render_readme(summary: dict[str, Any]) -> str:
             "",
             f"1. **Baseline accuracy & latency:** Resolves `{BASELINE_ANCHOR_DOMAIN}` accurately within `{criteria['max_latency_ms']} ms`.",
             "2. **Multi-TLD anti-hijack:** Returns genuine `NXDOMAIN` (no ISP wildcard/search-page redirects) for random nonexistent `.invalid` and `.com` queries.",
-            f"3. **Anti-interference / faithful resolution:** Verifies frequently disrupted/filtered canary domains ({canary_note}) against unfiltered reference baselines (`1.1.1.1`, `8.8.8.8`, `9.9.9.10`) — rejecting resolvers that censor (`NXDOMAIN`/`REFUSED`/`SERVFAIL`), sinkhole (`0.0.0.0`/private IPs), return mismatched IPs on non-GeoDNS targets, or serve shared ISP blockpage IPs.",
+            f"3. **Anti-interference / unmodified resolution:** Verifies frequently disrupted/filtered canary domains ({canary_note}) against unfiltered reference baselines (`1.1.1.1`, `8.8.8.8`, `9.9.9.10`) — rejecting resolvers that censor (`NXDOMAIN`/`REFUSED`/`SERVFAIL`), sinkhole (`0.0.0.0`/private IPs), return mismatched IPs on non-GeoDNS targets, or serve shared ISP blockpage IPs.",
             f"4. **Live DNSSEC validation:** Returns `AD=1` for signed `{DNSSEC_VALID_DOMAIN}` **and** `SERVFAIL` for intentionally broken `{DNSSEC_BROKEN_DOMAIN}`.",
             f"5. **Quality capping:** Keeps the fastest `{criteria['max_per_country']}` validated resolvers per country, sorted numerically by IP.",
             "",
@@ -788,7 +788,7 @@ async def _run_pipeline(
     if len(canaries) < min_canaries:
         raise RuntimeError(
             f"Only {len(canaries)} canary baseline(s) established (minimum required: {min_canaries}). "
-            "Refusing to run without faithful-resolution baseline."
+            "Refusing to run without unmodified-resolution baseline."
         )
     strict_count = sum(1 for c in canaries if c.strict_exact_match)
     print(
