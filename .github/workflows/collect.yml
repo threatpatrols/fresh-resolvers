@@ -1,0 +1,130 @@
+name: Collect & Publish Fresh Resolvers
+
+on:
+  schedule:
+    - cron: "35 1 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate resolvers without publishing to main"
+        type: boolean
+        required: false
+        default: false
+  push:
+    branches: ["runner"]
+  pull_request:
+    branches: ["runner"]
+
+permissions: {}
+
+concurrency:
+  group: fresh-resolvers-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Lint & Unit Tests (runner)
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      UV_CACHE_DIR: /tmp/.uv-cache-fresh-resolvers
+      UV_LINK_MODE: copy
+
+    steps:
+      - name: Checkout runner branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Sync dev dependencies and run checks
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/.venvs/fresh-resolvers
+        run: |
+          set -euo pipefail
+          uv sync --locked --group dev
+          uv run --group dev ruff check bin tests
+          uv run --group dev ruff format --check bin tests
+          uv run --group dev pytest -v
+
+  collect-and-publish:
+    name: Collect & Publish to main
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      UV_CACHE_DIR: /tmp/.uv-cache-fresh-resolvers
+      UV_LINK_MODE: copy
+
+    steps:
+      - name: Checkout runner branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: runner
+          path: runner
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: "runner/uv.lock"
+
+      - name: Collect and validate resolvers
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/.venvs/fresh-resolvers
+          DRY_RUN: ${{ inputs.dry_run == true && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          cd runner
+          uv sync --locked
+          mkdir -p "${RUNNER_TEMP}/publish"
+          if [ "${DRY_RUN}" = "1" ]; then
+            uv run python3 bin/collect-resolvers.py --dry-run
+          else
+            uv run python3 bin/collect-resolvers.py \
+              --output-dir "${RUNNER_TEMP}/publish/resolvers" \
+              --readme "${RUNNER_TEMP}/publish/README.md"
+          fi
+
+      - name: Publish orphan snapshot to main
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          stage="${RUNNER_TEMP}/main-stage"
+          rm -rf "${stage}"
+          mkdir -p "${stage}/.github/workflows"
+          cp -R "${RUNNER_TEMP}/publish/resolvers" "${stage}/resolvers"
+          cp "${RUNNER_TEMP}/publish/README.md" "${stage}/README.md"
+          cp "runner/.github/workflows/collect.yml" "${stage}/.github/workflows/collect.yml"
+
+          cd "${stage}"
+          git init -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "$(date --utc --iso-8601=second) update"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin main

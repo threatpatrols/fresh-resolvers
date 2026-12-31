@@ -1,0 +1,33 @@
+[project]
+name = "fresh-resolvers"
+version = "1.0.0"
+description = "Daily validated public DNSSEC DNS resolver collector for Threat Patrols"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Threat Patrols Pty Ltd", email = "contact@threatpatrols.com" }]
+dependencies = [
+    "dnspython>=2.7.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.11.0",
+]
+
+[tool.uv]
+package = false
+exclude-newer = "14 days ago"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",  # ruff format wraps code; markdown templates and CSV test fixtures exceed 100 chars
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

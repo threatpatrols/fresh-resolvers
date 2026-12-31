@@ -1,1 +1,7 @@
 /.idea
+data/
+resolvers/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
