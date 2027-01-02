@@ -1,0 +1,73 @@
+{
+  "timestamp": "2027-01-02T08:22:08+00:00",
+  "hlid": "20270102-0822-0008-5866-bd598195a66e",
+  "source_url": "https://public-dns.info/nameservers.csv",
+  "criteria": {
+    "min_reliability": 0.95,
+    "max_latency_ms": 1000.0,
+    "max_per_country": 100,
+    "min_per_country": 3,
+    "dnssec_verified": true,
+    "nxdomain_hijack_checked": true,
+    "canary_domains_checked": [
+      "bet365.com",
+      "thepiratebay.org",
+      "1337x.to",
+      "rutracker.org",
+      "torproject.org",
+      "mullvad.net",
+      "wikileaks.org",
+      "wikipedia.org",
+      "telegram.org",
+      "signal.org",
+      "reddit.com",
+      "pornhub.com",
+      "doubleclick.net",
+      "binance.com"
+    ],
+    "strict_exact_canaries": [
+      "bet365.com",
+      "rutracker.org",
+      "mullvad.net",
+      "wikileaks.org"
+    ]
+  },
+  "totals": {
+    "ipv4": 127,
+    "ipv6": 0,
+    "countries": 3
+  },
+  "regions": {
+    "APAC": {
+      "count": 4,
+      "file": "resolvers-APAC.txt"
+    },
+    "SA": {
+      "count": 23,
+      "file": "resolvers-SA.txt"
+    }
+  },
+  "countries": {
+    "AR": {
+      "name": "Argentina",
+      "region": "SA",
+      "count": 23,
+      "median_latency_ms": 194.4,
+      "file": "resolvers-AR.txt"
+    },
+    "AU": {
+      "name": "Australia",
+      "region": "APAC",
+      "count": 4,
+      "median_latency_ms": 177.1,
+      "file": "resolvers-AU.txt"
+    },
+    "BD": {
+      "name": "BD",
+      "region": "OTHER",
+      "count": 100,
+      "median_latency_ms": 278.8,
+      "file": "resolvers-BD.txt"
+    }
+  }
+}
